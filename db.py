@@ -24,9 +24,11 @@ def create_table(conn):
         """
     )
     conn.commit()
-    def insert_readings(conn, readings):
-        """Save rows into the table. Hours that already exist are skipped.
-        Returns how many NEW rows were saved."""
+
+
+def insert_readings(conn, readings):
+    """Save rows into the table. Hours that already exist are skipped.
+    Returns how many NEW rows were saved."""
     before = conn.total_changes
     conn.executemany(
         "INSERT OR IGNORE INTO readings (time, pm10, pm2_5, no2) VALUES (?, ?, ?, ?)",
