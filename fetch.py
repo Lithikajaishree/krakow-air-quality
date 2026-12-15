@@ -1,7 +1,12 @@
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
 import requests
+
 import db
 
 URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
+TIMEZONE = "Europe/Warsaw"
 
 
 def fetch_data():
@@ -10,7 +15,9 @@ def fetch_data():
         "latitude": 50.06,
         "longitude": 19.94,
         "hourly": "pm10,pm2_5,nitrogen_dioxide",
-        "timezone": "Europe/Warsaw",
+        "timezone": TIMEZONE,
+        "past_days": 3,      # also get the last 3 days
+        "forecast_days": 1,  # and today (future hours are filtered out below)
     }
     response = requests.get(URL, params=params, timeout=10)
     response.raise_for_status()
@@ -18,7 +25,9 @@ def fetch_data():
 
 
 def parse_readings(data):
-    """Turn the JSON into a clean list of (time, pm10, pm2_5, no2) rows."""
+    """Turn the JSON into a clean list of (time, pm10, pm2_5, no2) rows.
+    Only hours that have already passed are kept."""
+    now = datetime.now(ZoneInfo(TIMEZONE)).replace(tzinfo=None)
     hourly = data["hourly"]
     readings = []
 
@@ -28,7 +37,10 @@ def parse_readings(data):
             hourly["pm2_5"],
             hourly["nitrogen_dioxide"],
     ):
-        # skip hours where the API has no value yet
+        # skip hours that are still in the future (they are forecasts)
+        if datetime.fromisoformat(time) > now:
+            continue
+        # skip hours where the API has no value
         if pm10 is None or pm2_5 is None or no2 is None:
             continue
         # skip placeholder rows where everything is exactly 0
